@@ -162,8 +162,8 @@ def conversar(pergunta: str, historico: list[dict], contexto: str) -> dict:
     """POST /chat (chat com memória). O chat só funciona pela API.
 
     Levanta ApiForaDoAr se a API não responder. Em 4xx e 5xx levanta ErroApi com o status e a frase do
-    `detail`; o 422 do FastAPI traz uma lista de problemas, que vira uma frase. O histórico vai inteiro
-    a cada pedido: a API não guarda conversa.
+    `detail`; o 422 do FastAPI traz uma lista de problemas, que vira uma frase. O histórico vai a cada
+    pedido: a API não guarda conversa.
     """
     try:
         resposta = requests.post(

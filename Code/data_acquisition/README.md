@@ -2,8 +2,8 @@
 
 Este README foi redigido com apoio de IA (Claude Opus 5.5, Claude Haiku 5.5 e Claude Sonnet 5.5) e revisado pelo autor.
 
-A aquisição de dados do projeto tem quatro formas (seções 1 a 4). O Selenium não entra nesta
-etapa; a decisão está em Docs/Data_Summary_Report.md.
+A aquisição de dados do projeto tem quatro formas (seções 1 a 4). O projeto não usa Selenium;
+a decisão está em Docs/Data_Summary_Report.md.
 
 Resumo. Fichas e ressalvas: Docs/Data_Summary_Report.md.
 
@@ -35,8 +35,7 @@ Para refazer o export, marque no DataBank: os países desejados na aba Country;
 na aba Series os indicadores NV.AGR.TOTL.ZS, NV.IND.TOTL.ZS, NV.IND.MANF.ZS,
 NV.SRV.TOTL.ZS, NV.IND.MANF.KD.ZG e TX.VAL.TECH.MF.ZS; e o período na aba Time.
 
-O Banco Central (SGS) está mapeado no Data Summary Report, mas não entra na
-extração desta etapa.
+O Banco Central (SGS) não faz parte do projeto (ver Docs/Data_Summary_Report.md).
 
 ## 4. scrape_referencias.py (TP4)
 

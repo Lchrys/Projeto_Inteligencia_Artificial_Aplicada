@@ -21,7 +21,7 @@ fora das tabelas, contas conferidas e fonte exibida). Cada página é uma conver
 Com o `gpt-4.1-mini`: 24 respostas sem erro, de 0,9 a 2,6 s cada. Todas foram conferidas
 contra o "esperado" do teste e todas o cumpriram. Nenhum número ficou fora das tabelas sem explicação. Em 3 respostas o
 modelo fez contas (por exemplo, "qual a diferença?" entre 14,97% e 13,86%: 1,11 p.p.), 5 contas ao todo, e o
-código conferiu todas. A fonte das tabelas aparece sob as 24 respostas (coluna `fontes_exibidas` do CSV); em 17
+código conferiu todas. A fonte das tabelas aparece sob as 24 respostas (coluna `fontes_exibidas` do CSV); em 18
 delas o modelo também a cita no texto.
 
 ## O que o teste achou e foi corrigido

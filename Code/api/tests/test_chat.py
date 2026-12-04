@@ -15,6 +15,7 @@ from unittest import mock
 
 import requests
 from fastapi.testclient import TestClient
+from streamlit.testing.v1 import AppTest
 
 from Code.api import _paths  # noqa: F401  (põe Scripts/ no sys.path, para importar cliente_api e chat_pagina)
 from Code.api.main import app
@@ -140,6 +141,26 @@ class RotaChat(unittest.TestCase):
         self.assertEqual({"200", "422", "429", "500", "502", "503", "504"} - set(post["responses"]), set())
 
 
+class ErrosDocumentadosNasOutrasRotas(unittest.TestCase):
+    """O que as rotas de séries, World Bank e ODS 9 devolvem precisa aparecer no /docs."""
+
+    def test_docs_listam_os_erros_de_cada_rota(self) -> None:
+        caminhos = app.openapi()["paths"]
+        esperado = {
+            ("get", "/serie/transformacao"): "503",
+            ("get", "/fatos/resumo"): "503",
+            ("post", "/world-bank"): "400",
+            ("get", "/world-bank/{envio_id}"): "404",
+            ("get", "/ods9/metas/{codigo}"): "404",
+        }
+        for (metodo, rota), codigo in esperado.items():
+            self.assertIn(codigo, caminhos[rota][metodo]["responses"], f"{metodo} {rota}")
+
+    def test_lista_de_metas_nao_declara_404(self) -> None:
+        # a rota que lista as metas não devolve 404: documentar o erro seria prometer o que não existe
+        self.assertNotIn("404", app.openapi()["paths"]["/ods9/metas"]["get"]["responses"])
+
+
 class ClienteConversar(unittest.TestCase):
     def test_sem_api_levanta_apiforadoar(self) -> None:
         with mock.patch.object(cliente_api.requests, "post", side_effect=requests.ConnectionError()):
@@ -192,6 +213,33 @@ class MensagemDoChat(unittest.TestCase):
     def test_o_chat_nao_chama_o_assistente_direto(self) -> None:
         # Só a API fala com a OpenAI: o módulo da página nem importa o assistente.
         self.assertFalse(hasattr(chat_pagina, "assistente"))
+
+
+def _pagina_com_chat() -> None:
+    import chat_pagina
+
+    chat_pagina.chat_da_pagina("teste", "Fonte: Ipeadata")
+
+
+class ConversaLonga(unittest.TestCase):
+    def test_o_painel_nunca_envia_mais_falas_do_que_a_api_aceita(self) -> None:
+        self.assertEqual(chat_pagina.MAX_FALAS, MAX_MENSAGENS_HISTORICO)
+        enviados: list[list[dict]] = []
+
+        def falso(pergunta, historico, contexto):
+            enviados.append(historico)
+            return dict(RESULTADO)
+
+        with mock.patch.object(chat_pagina, "api_disponivel", return_value=True):
+            with mock.patch.object(chat_pagina, "conversar", falso):
+                pagina = AppTest.from_function(_pagina_com_chat, default_timeout=30).run()
+                for numero in range(1, 26):
+                    pagina.chat_input[0].set_value(f"pergunta {numero}").run()
+
+        self.assertEqual(len(enviados), 25)
+        self.assertEqual(max(len(h) for h in enviados), MAX_MENSAGENS_HISTORICO)
+        self.assertEqual(enviados[-1][-2]["conteudo"], "pergunta 24")  # seguem as falas mais recentes
+        self.assertEqual(len(pagina.chat_message), 50)  # a conversa continua inteira na tela
 
 
 class SubidaAutomaticaDaApi(unittest.TestCase):

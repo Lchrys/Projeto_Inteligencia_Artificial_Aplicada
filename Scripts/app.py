@@ -5,6 +5,7 @@ import streamlit as st
 
 from cliente_api import garantir_api, obter, quadro, legenda_origem
 from dados import ANO_QUEBRA_SCN, CODIGO_IPEA, fatos_resumo, serie_transformacao
+from insights import numero
 from interface import configurar_pagina, faixa_ciclo, grafico_linha, sobre_os_dados
 
 ARQ_ODS9_IMG = Path(__file__).resolve().parent / "assets" / "ods9.webp"
@@ -82,14 +83,14 @@ def mostrar_inicio() -> None:
         c1, c2, c3 = st.columns(3)
         c1.metric(
             f"Transformação no PIB ({int(bloco['ultimo_ano'])})",
-            f"{bloco['ultimo_valor']:.1f}%",
+            f"{numero(bloco['ultimo_valor'], 1)}%",
         )
         if "variacao_desde_1995" in bloco:
             c2.metric(
                 f"Variação desde {ANO_QUEBRA_SCN}",
-                f"{bloco['variacao_desde_1995']:+.1f} p.p.",
+                f"{bloco['variacao_desde_1995']:+.1f} p.p.".replace(".", ",", 1),
             )
-        c3.metric("Máximo do período", f"{bloco['maximo']:.1f}%")
+        c3.metric("Máximo do período", f"{numero(bloco['maximo'], 1)}%")
 
     if not serie.empty:
         comparavel = serie[serie["ano"] >= ANO_QUEBRA_SCN]

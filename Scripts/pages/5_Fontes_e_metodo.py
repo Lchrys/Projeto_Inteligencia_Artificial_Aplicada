@@ -73,9 +73,9 @@ Resumo. Detalhe em Docs/Data_Summary_Report.md:
 st.markdown("### Ressalvas de método")
 st.markdown(
     """
-As cinco ressalvas (Ipeadata e World Bank compilam o IBGE; indústria ≠
-transformação; preços correntes; redação ONU vs. Brasil; comparabilidade
-só a partir de 1995) estão no Data Summary Report. O painel sinaliza a
+As seis ressalvas (Ipeadata e World Bank compilam o IBGE; indústria ≠
+transformação; preços correntes; redação ONU vs. Brasil; sem o componente
+per capita; comparabilidade só a partir de 1995) estão no Data Summary Report. O painel sinaliza a
 quebra de 1995 nos gráficos.
     """
 )
@@ -130,6 +130,8 @@ página mostra. Como cada critério é conferido:
   do DataBank enviado, a Comparação internacional não tem dados nem chat. Coberto por teste automático.
 - **Fonte citada:** o código mostra, sob toda resposta, a fonte das tabelas enviadas ao modelo, sem depender de
   ele citá-la. Coberto por teste automático.
+- **Insight ao abrir:** cada página de dados mostra uma frase calculada pelo código e um comentário da IA conferido
+  da mesma forma (a Comparação internacional, depois do envio do CSV). Coberto por teste automático.
 - **Falha da OpenAI ou da API:** mensagem clara no chat (503, 429, 502, 504), e, com a API fora do ar, o aviso com o
   comando para subi-la; a página não cai. Coberto por teste automático.
 

@@ -1,10 +1,11 @@
 import pandas as pd
 import streamlit as st
 
-from chat_pagina import chat_da_pagina
+from chat_pagina import chat_da_pagina, insight_da_pagina
 from cliente_api import obter, quadro, legenda_origem
 from contextos import contexto_serie
 from dados import ANO_QUEBRA_SCN, CODIGO_IPEA, data_consulta, serie_transformacao
+from insights import insight_serie
 from interface import (
     aviso_quebra,
     botao_download,
@@ -27,6 +28,7 @@ sobre_os_dados(
     "É o indicador 9.2.1 da ONU, não uma fonte independente do IBGE. "
     "A página consome GET /serie/transformacao quando a API está no ar."
 )
+topo = st.empty()  # o insight da página, preenchido depois que os dados chegam
 
 
 def _fallback_serie() -> dict:
@@ -97,12 +99,14 @@ botao_download(
 )
 
 if not serie.empty and "valor" in serie.columns:
+    contexto = contexto_serie(serie.dropna(subset=["valor"]), intervalo)
     chat_da_pagina(
         "serie",
-        contexto_serie(serie.dropna(subset=["valor"]), intervalo),
+        contexto,
         sugestoes=(
             "A indústria de transformação perdeu participação no PIB desde 1995?",
             "Qual foi o maior valor da série e em que ano?",
             "Qual era o valor em 2010?",
         ),
     )
+    insight_da_pagina(topo, insight_serie(serie), contexto)

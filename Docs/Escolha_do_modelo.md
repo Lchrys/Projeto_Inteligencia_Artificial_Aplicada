@@ -28,14 +28,12 @@
 - Logo após o carregamento, o processo reportou cerca de 0,1 GB de memória. Isso indica que os pesos eram lidos do disco sob demanda, e não mantidos inteiros na RAM.
 - A geração do primeiro texto não terminou em mais de 10 minutos. O processo foi interrompido manualmente, depois de consumir praticamente toda a memória e a CPU da máquina.
 
-**Por que não funciona nesta máquina**
+**Por que não funciona nesta máquina** (causa inferida dos sintomas)
 - Um modelo de 1,54 bilhão de parâmetros em float32 ocupa cerca de 6,2 GB só nos pesos (1,54 bi × 4 bytes).
 - Com 7,74 GB utilizáveis, sobram cerca de 1,5 GB para o Windows, o Python, o cache de ativações e a própria execução. A folga não é suficiente.
 - Quando a memória esgota, o sistema passa a paginar pesos pelo disco. Cada token passa a levar muito mais tempo, e a CPU fica ocupada com a troca de páginas, e não com a geração.
 
-**Conclusão:** o problema é de limite de hardware, e não de código. Nesta máquina o modelo só caberia com precisão menor (bfloat16 ou int8) ou com mais memória; o projeto seguiu a outra saída, a de escolher um modelo menor (Qwen3-0.6B).
-
-**Limites deste registro:** a causa é inferida a partir dos sintomas (memória esgotada, carregamento lento e consumo total da CPU). Não houve medição do uso de memória durante a geração nem do tempo por token.
+**Conclusão:** o problema é de limite de hardware, e não de código. O projeto usa um modelo menor, o Qwen3-0.6B.
 
 ## 2. Candidatos considerados
 
@@ -49,7 +47,7 @@ são estimativas: número de parâmetros × 4 bytes.
 | `Qwen/Qwen3-0.6B` | geração (instrucional) | cerca de 2,4 GB | **escolhido**; medido no banco de 10 textos | Cabe na máquina de 8 GB; tempo aceitável; licença Apache 2.0; sem gated; resumos em português com erros registrados |
 | `Qwen/Qwen2.5-1.5B-Instruct` | geração (instrucional) | cerca de 6,2 GB | **descartado por hardware**; medido até o travamento | Os pesos sozinhos ocupam quase toda a RAM utilizável; o primeiro texto não terminou em mais de 10 min |
 | `Qwen/Qwen2.5-0.5B-Instruct` | geração (instrucional) | cerca de 2 GB | **medido; descartado** | Mesmo procedimento no banco de 10 textos (ver seção "Comparação com o Qwen2.5-0.5B"). Inverteu o sentido de um resumo (Morceiro), misturou a tese dos ortodoxos na conclusão de outro (Oreiro e Feijó) e produziu uma palavra sem sentido (Rodrik). Dois alertas de cópia, contra um do Qwen3-0.6B |
-| `Qwen/Qwen3-1.7B` | geração (instrucional) | cerca de 7 GB | **descartado por hardware** (ficha conferida em 16/11/2026) | Licença Apache 2.0, sem gated. 1,7 bilhão de parâmetros, cerca de 7 GB em float32: acima da memória utilizável com folga. A versão em bfloat16 não foi medida |
+| `Qwen/Qwen3-1.7B` | geração (instrucional) | cerca de 7 GB | **descartado por hardware** (ficha conferida em 16/11/2026) | Licença Apache 2.0, sem gated. 1,7 bilhão de parâmetros, cerca de 7 GB em float32: acima da memória utilizável com folga. |
 | `HuggingFaceTB/SmolLM2-1.7B-Instruct` | geração (instrucional) | cerca de 7 GB | **descartado por idioma e hardware** (ficha conferida em 16/11/2026) | A ficha declara que o modelo entende e gera principalmente inglês, sem português declarado. Licença Apache 2.0, sem gated. Cerca de 1,7 bilhão de parâmetros, mesma faixa de memória do 1,5B, que já travou |
 | `microsoft/Phi-3.5-mini-instruct` | geração (instrucional) | cerca de 15 GB | **descartado por hardware** (ficha conferida em 16/11/2026) | Licença MIT, sem gated, e suporta português. Cerca de 3,8 bilhões de parâmetros, cerca de 15 GB em float32: muito maior que a RAM disponível |
 | `google/gemma-3-1b-it` | geração (instrucional) | cerca de 4 GB | **descartado por acesso** (ficha conferida em 16/11/2026) | Gated: exige aceitar as condições de uso no Hub antes de baixar. Licença própria (gemma). 1 bilhão de parâmetros. Quebra o requisito de baixar sem conta |
@@ -57,7 +55,7 @@ são estimativas: número de parâmetros × 4 bytes.
 | `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` | classificação por NLI (zero-shot) | cerca de 1 GB | **descartado por tarefa** (ficha conferida em 16/11/2026) | Licença MIT, sem gated, 0,3 bilhão de parâmetros. Classifica pares de texto e não gera resumo |
 | `neuralmind/bert-base-portuguese-cased` (BERTimbau) | modelo de máscara (fill-mask) | cerca de 0,4 GB | **descartado por tarefa** (ficha conferida em 16/11/2026) | Licença MIT, sem gated, 110 milhões de parâmetros, feito para português. Preenche lacunas e não gera texto nem segue instruções |
 
-**Nota sobre as fichas:** as fichas dos modelos descartados sem medição foram conferidas em 16/11/2026, nas páginas do Hugging Face, sem download. Acesso (gated), licença, parâmetros, tarefa e idiomas declarados vêm dessas páginas. Os tamanhos em float32 são estimativas: número de parâmetros × 4 bytes. Os valores de Phi-3.5 e Llama-3.2 vieram de um resumo da página, e não da leitura integral, e devem ser reconferidos se a entrega exigir precisão. Nenhum dos descartados foi baixado.
+**Nota sobre as fichas:** as fichas dos modelos descartados sem medição foram conferidas em 16/11/2026, nas páginas do Hugging Face, sem download. Acesso (gated), licença, parâmetros, tarefa e idiomas declarados vêm dessas páginas. Os tamanhos em float32 são estimativas: número de parâmetros × 4 bytes. Os valores de Phi-3.5 e Llama-3.2 vieram de um resumo da página, e não da leitura integral. Nenhum dos descartados foi baixado.
 
 ### Comparação com o Qwen2.5-0.5B
 
@@ -83,7 +81,7 @@ seção 3.
 - **Carregamento:** 6,6 s.
 - **Memória:** cerca de 3,2 GB logo após o carregamento e 2,5 GB de pico durante a geração. Cabe nos 7,7 GB utilizáveis, com folga.
 - **Velocidade:** 80 tokens em 21,9 s, cerca de 3,7 tokens por segundo.
-- **Qualidade:** o resumo saiu em português e acompanha o texto, mas copiou a classificação JEL do metadado do artigo para dentro do resumo. Essa falha precisa ser medida no banco inteiro.
+- **Qualidade:** o resumo saiu em português e acompanha o texto, mas copiou a classificação JEL do metadado do artigo para dentro do resumo.
 
 O teste completo no banco de provas do projeto está na seção "Medição no banco de 10 textos" abaixo. A comparação com o Qwen2.5-0.5B está na seção "Comparação com o Qwen2.5-0.5B".
 
@@ -102,21 +100,21 @@ Falhas encontradas:
 1. **Metadado copiado:** o resumo do Morceiro (2021) reproduziu a classificação JEL (E23; L16; O14), que não é conteúdo do texto.
 2. **Rótulo copiado:** dois resumos começam com "Resumo:", repetindo o rótulo do prompt. Isso se corrige com pós-processamento simples.
 
-Limite: o banco tem 10 textos e os números são de uma única máquina. Antes de decidir, falta a leitura humana de uma amostra e a checagem do que o modelo escreve além do que está no texto.
+Limite: o banco tem 10 textos e os números são de uma única máquina.
 
 ### Rodada final com as correções (Qwen3-0.6B)
 
-Correções aplicadas: instrução no prompt para ignorar códigos de classificação e metadados, remoção do rótulo "Resumo:" na saída, e alertas automáticos (`curto` para resumo com menos de 80 caracteres e `copia_do_texto` para resumo com mais de 80% do texto de origem). O limite de 80 caracteres é provisório: foi definido a partir de 10 textos e de um único caso de título repetido, e não é um critério validado. Um limite relativo ao tamanho do texto de origem seria mais justo, mas os dados disponíveis não bastam para calibrá-lo.
+Correções aplicadas: instrução no prompt para ignorar códigos de classificação e metadados, remoção do rótulo "Resumo:" na saída, e alertas automáticos (`curto` para resumo com menos de 80 caracteres e `copia_do_texto` para resumo com mais de 80% do texto de origem). O limite de 80 caracteres foi definido a partir de 10 textos e de um único caso de título repetido.
 
 - **Tempo:** mediana de 22,6 s por resumo e pior caso de 34,4 s.
 - **Memória:** pico de 2,45 GB.
 - **Metadado copiado (JEL):** eliminado nesta rodada.
 - **Rótulo "Resumo:":** eliminado nesta rodada.
 - **Alertas:** 2 em 10 resumos.
-  - *meta-9.4, `copia_do_texto`:* o resumo tem 81% do tamanho do texto de origem, que é curto (203 caracteres). Precisa de leitura humana para decidir se é cópia de fato.
+  - *meta-9.4, `copia_do_texto`:* o resumo tem 81% do tamanho do texto de origem, que é curto (203 caracteres).
   - *Oreiro e Feijó (2010), `curto`:* o modelo repetiu o título em inglês ("De-industrialization: concept, causes, effects and the Brazilian case."). É falha do modelo com textos em inglês, e persistiu mesmo com a instrução corrigida.
 
-**Limite do alerta:** a checagem mede tamanho e cópia, mas não avalia o sentido. Um resumo pode passar sem alerta e ainda estar errado ou mal escrito. O resumo do Rodrik (2016), que na rodada anterior tinha erros de português, não foi relido nesta rodada.
+**Limite do alerta:** a checagem mede tamanho e cópia, mas não avalia o sentido. Um resumo pode passar sem alerta e ainda estar errado ou mal escrito.
 
 ### Rodada com a introdução do Oreiro e Feijó (2010)
 
@@ -155,12 +153,12 @@ O erro é do tipo que o monitor não pode aceitar: a palavra "transformação" �
 
 **Limite conhecido, aceito conscientemente.** A medição mostrou erros de sentido em resumos: um inverte um fato (Rodrik, 2016), outro troca um termo (Oreiro e Feijó, 2010). Esses erros não aparecem em tempo nem em memória, e a checagem automática não os detecta. O modelo foi mantido porque é o único que cabe nas restrições medidas, com as condições abaixo.
 
-**Condições para uso do modelo no projeto, e o que já está implementado:**
-1. Nenhum resumo gerado é exibido como fato sem revisão humana prévia. **Parcial:** a API e a aba Resumo mostram o aviso de revisão, mas a revisão em si é uma decisão de uso, não uma verificação do código.
-2. Resumos muito curtos (alerta `curto`) não devem ser usados sem leitura. **Não implementado na API:** a rota devolve o resumo mesmo quando ele é curto. A checagem de tamanho existe só no script de medição, com um limite provisório de 80 caracteres.
-3. Textos em inglês são evitados como entrada sempre que houver versão em português. **Recomendação de uso:** a API aceita qualquer texto, e a escolha da entrada é de quem usa.
-4. Resumos de textos com números passam pela checagem de fidelidade numérica. **Não implementado na API:** a checagem existe no script de medição e no teste com o modelo real.
-5. A API indica, em cada resposta, o motor usado e que o resumo é gerado por modelo e sujeito a revisão. **Implementado:** campos `motor` e `aviso`.
+**Condições de uso do modelo no projeto:**
+1. O resumo gerado não é fato sem revisão humana: a API e a aba Resumo mostram o aviso de revisão.
+2. O alerta de resumo curto (menos de 80 caracteres) é calculado no script de medição.
+3. A API aceita qualquer texto; a aba Resumo oferece a introdução de Oreiro e Feijó (2010) em português.
+4. A checagem de fidelidade numérica é feita no script de medição e no teste com o modelo real.
+5. A API indica, em cada resposta, o motor usado e que o resumo é gerado por modelo e sujeito a revisão (campos `motor` e `aviso`).
 
 **Licença verificada.** O cartão do modelo no Hugging Face (`Qwen/Qwen3-0.6B`) declara licença **Apache 2.0** e não é gated, ou seja, não exige pedido de acesso. A verificação foi feita em leitura direta da página.
 

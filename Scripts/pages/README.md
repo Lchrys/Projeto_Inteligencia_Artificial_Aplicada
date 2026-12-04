@@ -10,4 +10,4 @@ Objetivo: uma página por tema. O menu (`Scripts/app.py`) agrupa as páginas em 
 - `4_Corpus_e_resumos.py`: metas do ODS 9, nuvem de palavras e corpus. A aba **Resumo** gera resumos com o modelo de linguagem local pela API, de metas do ODS 9, de referências e da introdução de Oreiro e Feijó (2010), em português.
 - `5_Fontes_e_metodo.py`: fontes, ressalvas de método e verificação dos critérios de sucesso do charter.
 
-As páginas 1 a 3 terminam com o chat do TP5 sobre os dados da página, com os filtros aplicados (`chat_da_pagina`, em `Scripts/chat_pagina.py`).
+As páginas 1 a 3 abrem com um insight (frase calculada e comentário da IA, `insight_da_pagina`) e terminam com o chat do TP5 sobre os dados da página, com os filtros aplicados (`chat_da_pagina`, em `Scripts/chat_pagina.py`).

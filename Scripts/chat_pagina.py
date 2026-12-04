@@ -12,6 +12,15 @@ import streamlit as st
 from cliente_api import COMANDO_UVICORN, LOG_API, ApiForaDoAr, ErroApi, api_disponivel, conversar
 
 LIMITE_PERGUNTA = 500
+# O máximo de falas que POST /chat aceita no histórico; a conversa inteira continua na tela.
+MAX_FALAS = 40
+# O pedido que a página faz sozinha, ao abrir, para o comentário do insight.
+PERGUNTA_INSIGHT = (
+    "Em até duas frases, qual é o principal insight destes dados sobre o peso da indústria no PIB? "
+    "Cite os valores e os anos ou o período, só descrevendo: sem dizer se um valor é alto, baixo ou significativo. "
+    "Dê o nome exato do setor de cada valor: escreva \"indústria de transformação\" quando o dado for de "
+    "transformação, e \"indústria total\" quando for o agregado."
+)
 
 
 def texto_para_exibir(texto: str) -> str:
@@ -27,6 +36,66 @@ def mensagem_de_erro(falha: Exception) -> str:
         "Não consegui responder: a API não está no ar. Em outro terminal, na raiz do projeto, rode "
         f"`{COMANDO_UVICORN}` e pergunte de novo."
     )
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _comentario(contexto: str) -> dict:
+    """Um pedido por contexto (por recorte da tela) a cada hora. Uma falha não fica em cache."""
+    return conversar(PERGUNTA_INSIGHT, [], contexto)
+
+
+def comentario_ia(contexto: str) -> tuple[dict | None, str]:
+    """O comentário da IA sobre o contexto: (resultado, "") ou (None, motivo da falta)."""
+    try:
+        return _comentario(contexto), ""
+    except ErroApi as falha:
+        return None, falha.detalhe
+    except ApiForaDoAr:
+        return None, "a API não está no ar."
+
+
+def insight_da_pagina(espaco, frase: str | None, contexto: str) -> None:
+    """O insight no topo da página, ao abrir: a frase calculada pelo código e o comentário da IA.
+
+    `espaco` é um `st.empty()` reservado no topo; a página o preenche depois de montar os dados. A frase
+    aparece sem API e sem chave; o comentário passa por POST /chat, com a mesma conferência de números do chat.
+    """
+    if not frase:
+        return
+    with espaco.container():
+        st.info("**Insight desta página** (calculado pelo código)\n\n" + texto_para_exibir(frase))
+        if not api_disponivel():
+            st.caption("Comentário da IA indisponível: a API não está no ar.")
+            return
+        with st.spinner("A IA está lendo os dados desta página..."):
+            resultado, motivo = comentario_ia(contexto)
+        if resultado is None:
+            st.caption(f"Comentário da IA indisponível: {motivo}")
+            return
+        with st.container(border=True):
+            st.markdown("**Comentário da IA**")
+            st.write(texto_para_exibir(resultado["resposta"]))
+            _conferencia(
+                resultado["contas_conferidas"],
+                resultado["numeros_nao_verificados"],
+                resultado["fontes"],
+                resultado["motor"],
+            )
+
+
+def _conferencia(contas: list[str], nao_verificados: list[str], fontes: list[str], motor: str) -> None:
+    """O que o código conferiu sob um texto do modelo: contas, números sem origem, fonte e modelo."""
+    if contas:
+        st.caption("Conta conferida pelo código: " + "; ".join(contas))
+    if nao_verificados:
+        st.warning(
+            "O assistente citou números que não estão nas tabelas desta página (nem são o resultado "
+            "de uma conta com valores da própria resposta): "
+            + ", ".join(nao_verificados)
+            + ". Pode ser só formatação ou um erro dele. Confira nas tabelas antes de usar."
+        )
+    st.caption("Fonte das tabelas: " + "; ".join(fontes))
+    st.caption(f"Modelo: {motor} | gerado por IA, confira nas tabelas de origem.")
 
 
 def chat_da_pagina(chave: str, contexto: str, sugestoes: tuple[str, ...] = ()) -> None:
@@ -51,6 +120,7 @@ def chat_da_pagina(chave: str, contexto: str, sugestoes: tuple[str, ...] = ()) -
 
     def perguntar(pergunta: str) -> None:
         anteriores = [{"papel": m["papel"], "conteudo": m["conteudo"]} for m in historico if not m.get("erro")]
+        anteriores = anteriores[-MAX_FALAS:]
         historico.append({"papel": "user", "conteudo": pergunta})
         try:
             with st.spinner("Consultando o assistente..."):
@@ -83,17 +153,9 @@ def chat_da_pagina(chave: str, contexto: str, sugestoes: tuple[str, ...] = ()) -
         with st.chat_message(mensagem["papel"]):
             st.write(texto_para_exibir(mensagem["conteudo"]))
             if mensagem["papel"] == "assistant" and not mensagem.get("erro"):
-                if mensagem.get("contas"):
-                    st.caption("Conta conferida pelo código: " + "; ".join(mensagem["contas"]))
-                if mensagem["nao_verificados"]:
-                    st.warning(
-                        "O assistente citou números que não estão nas tabelas desta página (nem são o resultado "
-                        "de uma conta com valores da própria resposta): "
-                        + ", ".join(mensagem["nao_verificados"])
-                        + ". Pode ser só formatação ou um erro dele. Confira nas tabelas antes de usar."
-                    )
-                st.caption("Fonte das tabelas: " + "; ".join(mensagem["fontes"]))
-                st.caption(f"Modelo: {mensagem['motor']} | gerado por IA, confira nas tabelas de origem.")
+                _conferencia(
+                    mensagem.get("contas", []), mensagem["nao_verificados"], mensagem["fontes"], mensagem["motor"]
+                )
 
     pergunta = st.chat_input("Pergunte sobre os dados desta página", max_chars=LIMITE_PERGUNTA, key=f"entrada_{chave}")
     if pergunta:

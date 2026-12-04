@@ -35,7 +35,7 @@ descritas em `/docs`.
 
 **ESG e ODS:** pilar Social (menos empregos formais e de maior produtividade), com
 diálogo com o Ambiental (industrialização sustentável) e a Governança (dados públicos). Atende
-ao **ODS 9, meta 9.2** (indicador 9.2.1, em proporção do PIB); o ODS 8 entra só como contexto.
+ao **ODS 9, meta 9.2** (indicador 9.2.1, em proporção do PIB).
 
 **Recorte:** indicador = indústria de transformação (SIDRA 90693), não a indústria total
 (90691). Séries a preços correntes. A ONU pede aumentar a participação da indústria; o Ipea
@@ -119,21 +119,37 @@ O TP5 fecha o ciclo com a **memória conversacional** (opção 1 do enunciado). 
 a conversa e responde só com o que aquela página mostra, **com os filtros aplicados**. O motor é a **API da OpenAI**
 (`gpt-4.1-mini`, trocável por `OPENAI_MODEL`).
 
+### O painel em uso
+
+Ao abrir, cada página de dados mostra um **insight**: uma frase calculada pelo código a partir do que está na tela
+(`Scripts/insights.py`) e, abaixo, um **comentário da IA** sobre os mesmos dados, pedido a `POST /chat` com a mesma
+conferência de números. A frase aparece mesmo sem a API ou sem chave. Telas capturadas em 03 e 04/12/2026; clique para ampliar.
+
+| Início: indicadores calculados e trajetória da transformação | Panorama setorial (SIDRA): insight ao abrir |
+|---|---|
+| ![Início do painel com os indicadores e o gráfico da série](Docs/prints/1_inicio.jpg) | ![Panorama setorial com o insight calculado e o comentário da IA](Docs/prints/3_panorama_setorial.jpg) |
+| **Série histórica: insight ao abrir** | **Série histórica: memória da conversa e conta conferida pelo código** |
+| ![Série histórica com o insight calculado e o comentário da IA](Docs/prints/5_serie_insight.jpg) | ![Chat da Série histórica respondendo e em 2011 e qual a diferença](Docs/prints/2_serie_historica_chat.jpg) |
+| **Comparação internacional: insight depois do envio do CSV** | **Comparação internacional: chat sobre o CSV enviado** |
+| ![Comparação internacional com o insight calculado e o comentário da IA](Docs/prints/6_comparacao_insight.jpg) | ![Chat da Comparação internacional comparando o Brasil com outros países](Docs/prints/4_comparacao_chat.jpg) |
+
 ### 4.1 Arquivos e fluxo
 
 | O quê | Onde |
 |---|---|
 | Assistente genérico: prompt, memória, chamada à OpenAI, checagem de números | `Code/modeling/assistente.py` |
 | Contexto de cada página (as tabelas que ela mostra, em texto) | `Scripts/contextos.py` (`contexto_serie`, `contexto_panorama`, `contexto_comparacao`) |
+| Insight ao abrir a página: frase calculada e comentário da IA | `Scripts/insights.py`; `insight_da_pagina` em `Scripts/chat_pagina.py` |
 | Componente de chat reutilizável | `Scripts/chat_pagina.py` (`chat_da_pagina`); páginas com chat: `Scripts/pages/1_Panorama_setorial.py`, `2_Serie_historica.py` e `3_Comparacao_internacional.py` |
 | Rota `POST /chat` da API e seus modelos | `Code/api/routers/chat.py`; `PedidoChat`, `MensagemChat` e `RespostaChat` em `Code/api/models.py`; cliente `conversar` em `Scripts/cliente_api.py` |
 | Faixa do ciclo de dados | `Scripts/interface.py` (`faixa_ciclo`), usada no Início (`Scripts/app.py`) |
-| Testes com OpenAI simulada | `Code/api/tests/test_assistente.py` e `test_chat.py` (ver `Code/api/tests/README.md`) |
+| Testes com OpenAI simulada | `Code/api/tests/test_assistente.py`, `test_chat.py` e `test_insights.py` (ver `Code/api/tests/README.md`) |
 | Teste com a OpenAI real: 24 casos | `Code/modeling/testar_assistente.py` → `Data/modeled/chat_openai_casos.csv`; relato em `Docs/Teste_do_chat.md` |
 | Chave da OpenAI | `.env` na raiz (fora do Git; modelo em `.env.example`), lido pela API |
 | Artefatos do TDSP | `Docs/Project_Charter.md` e `Docs/Data_Summary_Report.md` (seções "Revisão no TP5") |
 
-**Por onde o chat chama a OpenAI.** O painel envia a pergunta, o histórico (até 40 falas) e o contexto da página para `POST /chat`
+**Por onde o chat chama a OpenAI.** O painel envia a pergunta, as últimas 40 falas do histórico (cada pergunta e cada
+resposta é uma fala; a conversa continua inteira na tela) e o contexto da página para `POST /chat`
 da API FastAPI, que chama o assistente e devolve `resposta`, `motor`, `numeros_nao_verificados`, `contas_conferidas`, `fontes` e `aviso`
 (entrada fora do contrato responde 422; limites e exemplo em `Code/api/README.md`). O chat só funciona com a API FastAPI no ar:
 o painel sobe a API sozinho ao abrir, e, se ela não subir, a página mostra o aviso e o comando para subi-la à mão. A API
@@ -229,6 +245,9 @@ começar.
   estão nas tabelas: o código refaz a conta, e a página exibe "Conta conferida pelo código: 1,11 = 14,97 − 13,86". Sem os
   dois valores na resposta, ou com a conta errada, o número aparece como aviso. A checagem entende "11,77", "11.77",
   "3.277.790" e "712.716,0".
+- **Insight ao abrir.** A frase do topo é calculada pelo código (variação e máximo na Série, peso da transformação no
+  Panorama, posição do Brasil na Comparação). O comentário da IA é uma chamada sem histórico, guardada em cache por 1 h
+  para o mesmo recorte; se falhar, a página mostra o motivo e segue com a frase calculada.
 - **Memória e auditoria.** O histórico fica na sessão do usuário, separado por página; só as últimas 6 trocas seguem ao
   modelo, o que limita custo e contexto, e a resposta é limitada a 450 tokens. Cada chat tem o expander "Dados que o
   assistente recebe", com o texto exato enviado ao modelo. Só dados públicos (as tabelas da página) e a pergunta saem da
@@ -262,8 +281,8 @@ de status; a API os devolve como status HTTP de `POST /chat`, e o painel mostra 
 A pergunta tem no máximo 500 caracteres. Se a API FastAPI estiver fora do ar, o chat não aparece: a página mostra o aviso e o
 comando para subi-la à mão (se ela cair no meio da conversa, a mensagem do chat diz o mesmo).
 
-**Testes automáticos** (`Code/api/tests/test_assistente.py` e `test_chat.py`, com a OpenAI simulada: sem rede nem chave)
-cobrem o contexto, a memória, a checagem de números e de contas, os erros e a rota `POST /chat`.
+**Testes automáticos** (`Code/api/tests/test_assistente.py`, `test_chat.py` e `test_insights.py`, com a OpenAI simulada: sem
+rede nem chave) cobrem o contexto, a memória, a checagem de números e de contas, os erros, a rota `POST /chat` e o insight.
 
 **Teste com exemplos reais.** `Code/modeling/testar_assistente.py` roda **24 casos** contra a OpenAI, com os dados reais
 e os filtros padrão de cada página (três conversas com memória: Série histórica 9 casos, Panorama setorial 6 e Comparação
@@ -275,7 +294,7 @@ resposta. A lista completa, as correções e o alcance do teste estão em `Docs/
 **Resultado da última rodada** (`gpt-4.1-mini`): 24 respostas sem erro, de 0,9 a 2,6 s cada. Todas foram conferidas
 contra o "esperado" do teste e todas o cumpriram. Nenhum número ficou fora das tabelas sem explicação. Em 3 respostas o modelo fez
 contas (por exemplo, "qual a diferença?" entre 14,97% e 13,86%: 1,11 p.p.), 5 contas ao todo, e o código conferiu todas.
-A fonte das tabelas aparece sob as 24 respostas (coluna `fontes_exibidas` do CSV); em 17 delas o modelo também a cita no
+A fonte das tabelas aparece sob as 24 respostas (coluna `fontes_exibidas` do CSV); em 18 delas o modelo também a cita no
 texto.
 
 **O que o teste achou e foi corrigido.** Sete achados, todos corrigidos: resumos pré-calculados que falhavam em "e em
@@ -292,19 +311,6 @@ A resposta é gerada por modelo e exige revisão humana. O chat só vê o que a 
 país ou indicador, é preciso mudar o filtro; e a comparação internacional só existe depois do envio do CSV do DataBank.
 Cada chat responde sobre a sua página, não sobre as outras. O assistente descreve o que os dados mostram, sem prever nem
 recomendar política, e precisa de internet e de crédito na conta da OpenAI.
-
-### 4.6 Onde verificar cada rubrica do TP5
-
-| Rubrica | Onde está | Como verificar |
-|---|---|---|
-| Funcionalidade integrada ao dashboard | `Scripts/chat_pagina.py` e o fim das páginas 1, 2 e 3 | Abrir *IPEA (Série Histórica)*, descer até o chat e fazer duas perguntas seguidas (a segunda depende da primeira). Com a API no ar (seção 5, passo 4), `POST /chat` aparece no `/docs` e responde às perguntas do chat; sem a API, a página mostra o comando para subi-la |
-| Dados coletados geram insights em ESG e ODS | `Scripts/contextos.py`, `Data/modeled/chat_openai_casos.csv` | Perguntar sobre a perda desde 1995 e abrir *Dados que o assistente recebe*; os números da resposta estão nesse texto |
-| Ciclo completo de ciência de dados | Seção 4.1 (fluxo), faixa do ciclo no Início, `Docs/Data_Summary_Report.md` | Ler o fluxo e conferir cada arquivo |
-| Justificativa de negócio, ESG e ODS | Seção 4.2 e `Docs/Project_Charter.md` ("Revisão no TP5") | Ler as duas |
-| LLM de forma eficiente e alinhada ao objetivo | `Code/modeling/assistente.py`, seção 4.3 | Ver o prompt, a checagem de números e o limite de trocas; rodar `test_assistente.py` e `test_chat.py` |
-| Dashboard claro e organizado | Gráficos e tabelas de cada página, com o chat logo abaixo | Abrir as páginas |
-| Artefatos do TDSP atualizados | `Docs/Project_Charter.md`, `Docs/Data_Summary_Report.md` | Ler as seções "Revisão no TP5" |
-| Simplicidade e fluidez | Perguntas sugeridas, botão *Nova conversa*, filtros da própria página, mensagens de erro claras, aviso de revisão | Usar uma página sem ler nada antes |
 
 ## 5. Como rodar (Windows)
 
@@ -417,7 +423,7 @@ Exemplos de chamadas e testes: `Code/api/README.md`.
 Cada pasta de código e de dados tem um README próprio.
 
 ```
-Docs/                 # Project_Charter, Data_Summary_Report, Referencias, Escolha_do_modelo, Teste_do_chat (TP5 no Charter e no Data Summary Report)
+Docs/                 # Project_Charter, Data_Summary_Report, Referencias, Escolha_do_modelo, Teste_do_chat, prints/
 Data/
     raw/              # dados brutos (inclui referências para o teste do modelo)
     processed/        # envios do POST /world-bank
@@ -425,10 +431,10 @@ Data/
 Code/
     api/              # FastAPI: main, models, erros, routers/ (series, ods9, texto, chat), tests/
     data_acquisition/ # scraping (ODS 9 e referências)
-    data_exploration/ # entendimento e EDA (reservada)
+    data_exploration/ # entendimento dos dados (descrito no Data Summary Report)
     modeling/         # resumidor, baixar_modelo, medir_modelo; TP5: assistente, testar_assistente
     deployment/       # notas de implantação
-Scripts/              # app.py, nucleo.py, dados.py, cliente_api.py, interface.py, contextos.py, chat_pagina.py, pages/ (6 páginas), assets/
+Scripts/              # app.py, nucleo.py, dados.py, cliente_api.py, interface.py, contextos.py, insights.py, chat_pagina.py, pages/ (6 páginas), assets/
 iniciar.py            # sobe o ambiente, a API e o painel de uma vez (seção 5)
 .env.example          # modelo do .env com a chave da OpenAI (o .env fica fora do Git)
 requirements.txt

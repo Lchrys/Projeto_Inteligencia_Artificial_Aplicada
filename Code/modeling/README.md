@@ -2,7 +2,7 @@
 
 Este README foi redigido com apoio de IA (Claude Opus 5.5, Claude Haiku 5.5 e Claude Sonnet 5.5) e revisado pelo autor.
 
-Indicadores derivados (participação setorial, comparação internacional).
+Assistente de chat e modelo local de resumo. Os indicadores derivados são calculados em `Scripts/nucleo.py`.
 Não há modelo preditivo (fora do escopo do charter).
 
 Assistente de chat (TP5):

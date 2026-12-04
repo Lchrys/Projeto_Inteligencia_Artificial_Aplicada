@@ -16,6 +16,7 @@ from dados import (
     data_extracao_wb,
     transformar_pivot,
 )
+from insights import insight_comparacao
 from interface import (
     aviso_quebra,
     botao_download,
@@ -24,7 +25,7 @@ from interface import (
     metrica_completude,
     sobre_os_dados,
 )
-from chat_pagina import chat_da_pagina
+from chat_pagina import chat_da_pagina, insight_da_pagina
 from contextos import contexto_comparacao
 from nucleo import ler_databank
 
@@ -82,6 +83,8 @@ sobre_os_dados(
     "exportações de alta tecnologia medem dinamismo e complexidade, e "
     "podem subir mesmo com a participação no PIB em queda."
 )
+
+topo = st.empty()  # o insight da página, preenchido depois que o CSV é enviado
 
 if data_extracao_wb():
     st.caption(
@@ -415,12 +418,14 @@ if not world_bank.empty:  # o assistente vê o que a tela mostra: os filtros apl
             + "; indicadores: " + ", ".join(indicadores)
             + (f"; anos de {anos_na_tela[0]} a {anos_na_tela[1]}" if anos_na_tela else "")
         )
+    contexto = contexto_comparacao(world_bank, selecao)
     chat_da_pagina(
         "comparacao",
-        contexto_comparacao(world_bank, selecao),
+        contexto,
         sugestoes=(
             "Como o Brasil se compara aos outros países?",
             "Qual país tem a maior participação da indústria de transformação?",
             "Qual foi o valor do Brasil em 2010?",
         ),
     )
+    insight_da_pagina(topo, insight_comparacao(world_bank), contexto)

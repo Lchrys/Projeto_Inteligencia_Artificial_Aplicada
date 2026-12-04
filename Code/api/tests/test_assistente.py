@@ -64,7 +64,8 @@ class MontagemDoContexto(unittest.TestCase):
         self.assertEqual(assistente.fontes_do_contexto("sem tabelas"), [])
 
     def test_resposta_traz_as_fontes_das_tabelas_sem_depender_do_modelo(self) -> None:
-        r = assistente.responder("e agora?", [], CONTEXTO, falso("Em 1995 era 16.81."))
+        with mock.patch.object(assistente, "carregar_chave", return_value="chave-de-teste"):
+            r = assistente.responder("e agora?", [], CONTEXTO, falso("Em 1995 era 16.81."))
         self.assertEqual(r["fontes"], ["Ipeadata"])
 
     def test_tabela_sem_nota_nao_tem_linha_de_nota(self) -> None:

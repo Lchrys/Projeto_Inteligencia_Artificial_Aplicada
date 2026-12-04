@@ -55,11 +55,11 @@ def _tabela_com_quebra(titulo: str, quadro: pd.DataFrame, fonte: str, nota: str)
 
 
 def contexto_serie(serie: pd.DataFrame, intervalo: tuple[int, int] | None = None) -> str:
-    """Série histórica: todos os anos do Ipeadata e, como seleção, o intervalo que o gráfico mostra."""
+    """Série histórica: os anos do Ipeadata recebidos da página e, como seleção, o intervalo que o gráfico mostra."""
     base = serie[["ano", "valor"]].astype({"ano": int}).rename(columns={"valor": "% do PIB"})
     tabelas = [
         _tabela_com_quebra(
-            "Participação da indústria de transformação no PIB do Brasil, todos os anos",
+            "Participação da indústria de transformação no PIB do Brasil",
             base,
             FONTE_IPEADATA,
             "Preços correntes. O último ano pode ser preliminar.",

@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-from chat_pagina import chat_da_pagina
+from chat_pagina import chat_da_pagina, insight_da_pagina
 from contextos import contexto_panorama
 from dados import (
     URL_SIDRA_SUBSETORES,
@@ -10,6 +10,7 @@ from dados import (
     data_consulta,
     rotulos_periodos_sidra,
 )
+from insights import insight_panorama, numero
 from interface import botao_download, configurar_pagina, sobre_os_dados
 from nucleo import (
     conferir_somas,
@@ -34,6 +35,7 @@ sobre_os_dados(
     "(código 90693) é um subsetor da indústria, não um quarto setor; entra "
     "como 'dos quais'. A trajetória de longo prazo está na Série histórica."
 )
+topo = st.empty()  # o insight da página, preenchido depois que os dados chegam
 
 try:
     sidra_trimestral = amostra_sidra(URL_SIDRA_TRIMESTRAL)
@@ -68,7 +70,7 @@ fonte_sidra = "IBGE, SIDRA, tabela 1846 (Contas Nacionais Trimestrais)"
 def _fmt_pct(valor) -> str:
     if valor is None or pd.isna(valor):
         return "—"
-    return f"{valor:.1f}%"
+    return f"{numero(valor, 1)}%"
 
 
 def _fmt_diff(valor) -> str:
@@ -199,12 +201,14 @@ with aba_sub:
         )
 
 if not sidra_trimestral.empty and not sidra_subsetores.empty:
+    contexto = contexto_panorama(sidra_trimestral, sidra_subsetores)
     chat_da_pagina(
         "panorama",
-        contexto_panorama(sidra_trimestral, sidra_subsetores),
+        contexto,
         sugestoes=(
             "Qual o peso dos serviços e da indústria no PIB?",
             "Quanto da indústria é transformação?",
             "A transformação pesa mais que a agropecuária?",
         ),
     )
+    insight_da_pagina(topo, insight_panorama(sidra_trimestral, sidra_subsetores), contexto)

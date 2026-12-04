@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 
 from Code.api import _paths  # noqa: F401
+from Code.api.erros import erro
 from Code.api.models import FatosOut, SerieOut, WorldBankEnvioOut, WorldBankOut
 from Code.api.util import registros
 from nucleo import (
@@ -46,6 +47,7 @@ def serie_com_cache():
 @router.get(
     "/serie/transformacao",
     response_model=SerieOut,
+    responses={503: erro("Falha ao consultar o Ipeadata.")},
     summary="Série da indústria de transformação no PIB",
     description=(
         "Consulta a série SCN10_VAITY10 no Ipeadata (indicador 9.2.1 da ONU, "
@@ -81,6 +83,7 @@ def get_serie_transformacao(
     "/world-bank",
     response_model=WorldBankEnvioOut,
     status_code=201,
+    responses={400: erro("Arquivo fora do formato do DataBank ou sem observações.")},
     summary="Recebe um CSV do DataBank",
     description=(
         "Valida o export do DataBank enviado pelo usuário, converte para "
@@ -126,6 +129,7 @@ async def post_world_bank(
 @router.get(
     "/world-bank/{envio_id}",
     response_model=WorldBankOut,
+    responses={404: erro("Envio não encontrado.")},
     summary="Consulta um CSV do DataBank já enviado",
     description=(
         "Lê o envio gravado pelo POST /world-bank e filtra por país "
@@ -163,6 +167,7 @@ def get_world_bank(
 @router.get(
     "/fatos/resumo",
     response_model=FatosOut,
+    responses={503: erro("Não foi possível calcular o resumo (por exemplo, falha no Ipeadata).")},
     summary="Indicadores calculados para geração de texto",
     description=(
         "Devolve último valor, variação desde 1995 e máximo da série do "
@@ -170,8 +175,7 @@ def get_world_bank(
         f"do DataBank no indicador {INDICADOR_WB} — não um ranking mundial. "
         "O campo ranking traz universo, paises_no_arquivo, "
         "paises_com_valor_no_ano e nota. Os números são calculados pelo "
-        "código; um LLM na etapa seguinte só deve redigir a partir deste "
-        "JSON, sem inventar valores. A página Início consome esta rota. "
+        "código. A página Início consome esta rota. "
         f"Níveis comparáveis a partir de {ANO_QUEBRA_SCN}."
     ),
 )

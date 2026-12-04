@@ -8,12 +8,12 @@ redações da ONU e do Brasil para a meta 9.2 estão na seção 1 de
 [Referencias.md](Referencias.md).
 
 O painel mede o componente "em proporção do PIB" do indicador 9.2.1 da
-ONU. O componente per capita não entra no TP3.
+ONU. O componente per capita não entra no projeto.
 
-O problema de negócio permanece a evidência oficial dispersa. No TP3 o
-painel também oferece acesso programático às mesmas séries e textos, pela
-API FastAPI local, e deixa o corpus e os indicadores calculados prontos para
-consulta em linguagem natural na etapa de LLM.
+O problema de negócio é a evidência oficial dispersa. O projeto a reúne num painel
+(TP2), dá acesso programático às mesmas séries e textos por uma API FastAPI local
+(TP3), resume textos com um modelo de linguagem local (TP4) e responde em linguagem
+natural, com memória da conversa, sobre os dados de cada página (TP5).
 
 ## Revisão no TP5
 
@@ -60,9 +60,11 @@ chave fica fora do repositório.
 - O assistente só vê o que a página mostra, com os filtros aplicados; sem o CSV do DataBank
   enviado, a Comparação internacional não tem dados nem chat.
 - O assistente mantém o contexto entre perguntas e diz quando o dado não está na página.
+- Ao abrir, cada página de dados mostra um insight sem esperar pergunta: uma frase calculada pelo código e um
+  comentário da IA conferido da mesma forma (a Comparação internacional, depois do envio do CSV).
 - Toda resposta mostra a fonte: o código exibe, sob a resposta, a fonte das tabelas enviadas ao modelo, sem
   depender de o modelo citá-la (com teste automático). O prompt também pede a citação no texto, que
-  aparece em 17 das 24 respostas dos casos reais (`Data/modeled/chat_openai_casos.csv`; detalhes em `Docs/Teste_do_chat.md`).
+  aparece em 18 das 24 respostas dos casos reais (`Data/modeled/chat_openai_casos.csv`; detalhes em `Docs/Teste_do_chat.md`).
 - Falha da API de IA (chave, limite, tempo) vira uma mensagem clara no chat, sem derrubar o
   painel; o painel sobe a API do projeto sozinho, e, se ela não subir, o chat mostra o comando para subi-la à mão.
 
@@ -98,12 +100,9 @@ Fora do escopo do projeto:
 - Emprego, salário, informalidade ou CAGED/RAIS: o painel não exibe
   essas séries (o emprego justifica o pilar Social, mas não é
   indicador do painel). O indicador 9.2.2 da ONU (emprego na
-  indústria sobre o emprego total) é o outro lado da meta 9.2 e é o
-  que daria evidência ao pilar Social; o projeto o documenta como limite.
+  indústria sobre o emprego total) é o outro lado da meta 9.2; o
+  painel não o mede, e o projeto o documenta como limite.
 - O componente per capita do indicador 9.2.1.
-- Integração de LLM (resumo, Q&A e relatório narrativo). A preparação
-  está na seção Preparação para IA; a implementação fica para a etapa
-  seguinte.
 
 ## Objetivos
 
@@ -139,39 +138,36 @@ Selenium está no Data Summary Report.
 
 Entregue no TP2: ambiente e estrutura TDSP; controle de versão em Git, com repositório no GitHub e `.gitignore` do ambiente virtual e dos segredos; extração via API de IBGE/SIDRA e Ipeadata; scraping da página ODS 9 do Ipea em script separado, com CSV e TXT em `Data/raw/`; World Development Indicators exportado do DataBank para `Data/raw/` como exemplo; interface Streamlit interativa com cache e estado de sessão; serviço de upload e download de CSV na página Comparação internacional, em que o arquivo enviado passa a alimentar os filtros e os gráficos da comparação internacional; download das tabelas oficiais, do recorte filtrado e do CSV de exemplo, com fonte, código da série e data de extração anexados; nuvem de palavras e frequência a partir do conteúdo extraído da web, com recorte na meta selecionada.
 
-Entregue no TP3: API FastAPI local com modelos de resposta e routers; Início, Série histórica, Comparação internacional e Corpus e resumos consomem a API, com fallback para leitura direta; menu em seções; POST /world-bank recebe o CSV do DataBank e GET /world-bank/{id} o consulta; aba Corpus na página Corpus e resumos (metas extraídas); Panorama em quatro trimestres, com a transformação isolada da indústria; Comparação internacional alimentada pelo CSV enviado pelo usuário; lógica compartilhada em `Scripts/nucleo.py`; envios do DataBank em `Data/processed/world_bank_envios/`; decisão documentada de não usar Selenium; preparação concreta para LLM; critérios de sucesso verificados na página Fontes e método.
+Entregue no TP3: API FastAPI local com modelos de resposta e routers; Início, Série histórica, Comparação internacional e Corpus e resumos consomem a API, com fallback para leitura direta; menu em seções; POST /world-bank recebe o CSV do DataBank e GET /world-bank/{id} o consulta; aba Corpus na página Corpus e resumos (metas extraídas); Panorama em quatro trimestres, com a transformação isolada da indústria; Comparação internacional alimentada pelo CSV enviado pelo usuário; lógica compartilhada em `Scripts/nucleo.py`; envios do DataBank em `Data/processed/world_bank_envios/`; decisão documentada de não usar Selenium; critérios de sucesso verificados na página Fontes e método.
 
 Entregue no TP4: `POST /processar_texto` na API FastAPI local, com um modelo de linguagem local (`Qwen/Qwen3-0.6B`, na CPU) que gera resumos em português; modelos de entrada e saída em `Code/api/models.py`; códigos 422, 502, 503, 504 e 500 documentados e testados; corpus textual ampliado com os resumos das referências (`Code/data_acquisition/scrape_referencias.py`, em `Data/raw/referencias_resumos.csv`). A escolha do modelo está em `Docs/Escolha_do_modelo.md`.
 
-Entregue no TP5: chat com memória no fim das páginas Panorama setorial, Série histórica e Comparação internacional, com a OpenAI como motor (o Qwen3-0.6B segue na aba Resumo); contexto de cada chat montado com as tabelas da própria página (`Scripts/contextos.py`); assistente genérico em `Code/modeling/assistente.py`; testes automáticos e 24 casos reais; artefatos do TDSP atualizados (ver "Revisão no TP5" acima e no Data Summary Report).
+Entregue no TP5: chat com memória no fim das páginas Panorama setorial, Série histórica e Comparação internacional, com a OpenAI como motor (o Qwen3-0.6B segue na aba Resumo); contexto de cada chat montado com as tabelas da própria página (`Scripts/contextos.py`); assistente genérico em `Code/modeling/assistente.py`; insight ao abrir cada página de dados (frase calculada e comentário da IA); testes automáticos e 24 casos reais; artefatos do TDSP atualizados (ver "Revisão no TP5" acima e no Data Summary Report).
 
-Fora do escopo do projeto: indicador 9.2.2 (emprego na indústria sobre o emprego total, PNAD Contínua no SIDRA) para dar evidência ao pilar Social da meta 9.2; ampliação do corpus textual em `Data/raw/`: resumos das referências já coletados por `Code/data_acquisition/scrape_referencias.py` (SciELO, Springer e FGV; Tregenna e Palma bloqueados, Rowthorn excluído por decisão); Carta de Conjuntura do Ipea e releases do PIB do IBGE não coletados (releases bloqueadas para coleta automatizada); participação em volume, além da participação a preços correntes; Banco Central/SGS como leitura de curto prazo; indicadores de complexidade (alta e média-alta intensidade tecnológica, 9.b.1).
+Fora do escopo do projeto: indicador 9.2.2 (emprego na indústria sobre o emprego total, PNAD Contínua no SIDRA); resumos de Tregenna e Palma (coleta bloqueada) e de Rowthorn (excluído por decisão); Carta de Conjuntura do Ipea e releases do PIB do IBGE não coletados (releases bloqueadas para coleta automatizada); participação em volume, além da participação a preços correntes; Banco Central/SGS como leitura de curto prazo; indicadores de complexidade (alta e média-alta intensidade tecnológica, 9.b.1).
 
 Indicadores de sucesso: maior intervalo histórico possível nas APIs; comparação de agropecuária, indústria e serviços (e subsetores, quando possível); completude acima de 90% dos anos com valor na série do indicador 9.2.1 a partir de 1995, verificada na Série histórica (anos com valor sobre anos do intervalo); cada tabela baixada indica fonte, código da série e data de extração; soma setorial coerente com o valor adicionado a preços básicos, verificada no Panorama (agropecuária + indústria + serviços = VA; VA + impostos = PIB), sem exigir 100% do PIB a preços de mercado; consistência com a literatura econômica no tema, verificada no Data Summary Report; rotas da API descritas em `/docs` e em `Code/api/README.md`.
 
-## Preparação para IA
+## Uso de IA
 
-Não há modelo de linguagem no TP3. Cada caso de uso da etapa
-seguinte tem dado de entrada, rota, página de destino e critério de
-avaliação:
+| Uso | Dado de entrada | Rota | Página |
+|---|---|---|---|
+| Resumo, com o modelo local | Justificativa de uma meta do ODS 9, resumo de uma referência ou introdução de Oreiro e Feijó (2010) | POST /processar_texto | Corpus e resumos (aba Resumo) |
+| Chat com memória, com a OpenAI | Tabelas que a página mostra | POST /chat | Panorama setorial, Série histórica e Comparação internacional |
+| Insight ao abrir: frase calculada pelo código e comentário da IA | As mesmas tabelas | POST /chat (comentário) | As mesmas três páginas |
 
-| Caso | Dado de entrada | Rota | Página | Critério de avaliação |
-|---|---|---|---|---|
-| Q&A | Metas do ODS 9 (`ods9_metas.csv`) | GET /ods9/metas | Corpus e resumos (abas Meta e Corpus) | A resposta cita o código da meta usado |
-| Resumo | Campo justificativa de cada meta | GET /ods9/metas/{codigo} | Corpus e resumos | O texto resumido cobre só a justificativa da meta pedida |
-| Relatório | Último valor, variação desde 1995, máximo, ranking (entre as economias do CSV de exemplo, não mundial) | GET /fatos/resumo | Início | O Início mostra o último valor, a variação desde 1995 e o máximo do JSON; o ranking fica na rota, com `universo` e `nota`, e não aparece no painel. No TP5, a redação por LLM foi substituída pelo chat com memória de cada página |
+Os números do Início são calculados pelo código (GET /fatos/resumo), sem modelo de linguagem.
 
-Classificação de sentimentos não entra no plano: as fontes desta etapa
-são séries oficiais e textos institucionais (metas do ODS, justificativas
-do Ipea), não opiniões de redes sociais ou noticiário. O ganho analítico
-está em Q&A, resumo e relatório a partir de números já calculados.
+Classificação de sentimentos não entra no projeto: as fontes são séries oficiais e textos
+institucionais (metas do ODS, justificativas do Ipea), não opiniões de redes sociais ou
+noticiário.
 
-O corpus atual (oito metas do ODS 9) é o mínimo para ensaiar Q&A. Na
-etapa de LLM ele deve ser ampliado com notas de conjuntura, releases do
-PIB e resumos da literatura, em arquivos em `Data/raw/`.
+O corpus textual reúne as oito metas do ODS 9, os resumos das referências e a introdução
+de Oreiro e Feijó (2010), em `Data/raw/`. Notas de conjuntura e releases do PIB ficaram
+fora do escopo.
 
-No TP3/TP4, o modelo de linguagem roda na máquina local e não usa chave de provedor. No TP5, o assistente usa a API da OpenAI, com a chave fora do repositório (ver "Revisão no TP5").
-Não há chave neste repositório.
+O resumo roda na máquina local e não usa chave de provedor. O chat e o comentário do insight usam a API da OpenAI, com
+a chave fora do repositório (ver "Revisão no TP5").
 
 ## Stakeholders
 
@@ -206,7 +202,7 @@ Não há chave neste repositório.
   altera a conclusão sobre desindustrialização.
 - Ler a participação a preços correntes como se fosse variação de volume,
   quando parte do movimento vem do preço relativo dos setores.
-- Na etapa de LLM: número inventado pelo modelo (no TP5, tratado pela conferência de números por código e
+- No uso de LLM: número inventado pelo modelo (no TP5, tratado pela conferência de números por código e
   pelo contexto restrito às tabelas da página); interpretar `posicao_brasil` de `/fatos/resumo` como ranking
   mundial, quando o campo é a posição entre as economias do CSV de exemplo (ver `universo` e `nota` no JSON,
   e o painel não exibe o ranking); custo e limite de uso da API do provedor.

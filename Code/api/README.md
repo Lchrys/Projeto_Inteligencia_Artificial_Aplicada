@@ -47,7 +47,8 @@ curl http://127.0.0.1:8000/saude
 ### GET /serie/transformacao
 
 Série SCN10_VAITY10 (Ipeadata), indicador 9.2.1. Recorte opcional por ano.
-Consumida pela Série histórica e pelo gráfico da Início. Resposta: `SerieOut`.
+Consumida pela Série histórica e pelo gráfico da Início. Resposta: `SerieOut`. Falha ao consultar o Ipeadata devolve
+503.
 
 ```
 curl "http://127.0.0.1:8000/serie/transformacao?inicio=1995&fim=2025"
@@ -78,7 +79,7 @@ curl "http://127.0.0.1:8000/world-bank/{id}?pais=BRA&indicador=NV.IND.MANF.ZS&in
 ### GET /ods9/metas e GET /ods9/metas/{codigo}
 
 Metas extraídas da página ODS 9 do Ipea. Consumidas pela página Corpus e resumos.
-Respostas: `MetasOut` e `MetaDetalheOut`.
+Respostas: `MetasOut` e `MetaDetalheOut`. Meta inexistente, ou arquivo das metas ausente, devolve 404.
 
 ```
 curl http://127.0.0.1:8000/ods9/metas
@@ -92,7 +93,8 @@ O ranking é a posição do Brasil entre as economias do CSV de exemplo do
 DataBank (`Data/raw/world_bank_setorial.csv`) no último ano com valor do
 Brasil — não um ranking mundial. O JSON traz `universo`,
 `paises_no_arquivo`, `paises_com_valor_no_ano`, `paises_sem_valor_no_ano` e
-`nota`. A página Início consome esta rota. Resposta: `FatosOut`.
+`nota`. A página Início consome esta rota. Resposta: `FatosOut`. Se o resumo não puder ser calculado (por exemplo,
+com o Ipeadata fora), devolve 503.
 
 ```
 curl http://127.0.0.1:8000/fatos/resumo
@@ -239,7 +241,9 @@ texto de origem. Sem a variável, esses 4 testes são pulados.
 
 Os modelos de erro e o tratamento de erros inesperados estão em `Code/api/erros.py`.
 A rota de texto (`Code/api/routers/texto.py`) declara os códigos 502, 503 e 504 no
-`/docs`, a do chat (`Code/api/routers/chat.py`) declara 429, 502, 503 e 504, e o 500 é declarado em toda a API.
+`/docs`, a do chat (`Code/api/routers/chat.py`) declara 429, 502, 503 e 504, as de séries e World Bank
+(`Code/api/routers/series.py`) declaram 400, 404 e 503, a da meta do ODS 9 (`Code/api/routers/ods9.py`) declara 404, e o
+500 é declarado em toda a API.
 
 ## Variável MODELO_RESUMO
 
